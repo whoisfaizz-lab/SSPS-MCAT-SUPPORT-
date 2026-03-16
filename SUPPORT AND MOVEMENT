@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Support and Movement | MDCAT 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #f0f4f8; 
+            overflow-x: hidden;
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .page-transition { animation: fadeIn 0.5s ease-out forwards; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Fast Tap Optimization */
+        .fast-tap {
+            touch-action: manipulation;
+        }
+
+        input[type="radio"]:checked + label {
+            border-color: #2563eb; 
+            background-color: #eff6ff; 
+        }
+        input[type="radio"]:checked + label .opt-letter {
+            background-color: #2563eb; 
+            color: white;
+            border-color: #2563eb;
+        }
+        
+        .correct-ans {
+            border-color: #10b981 !important; 
+            background-color: #ecfdf5 !important; 
+            color: #065f46 !important;
+        }
+        .correct-ans .opt-letter {
+            background-color: #10b981 !important;
+            color: white !important;
+            border-color: #10b981 !important;
+        }
+        
+        .wrong-ans {
+            border-color: #ef4444 !important; 
+            background-color: #fef2f2 !important; 
+            color: #991b1b !important;
+        }
+        .wrong-ans .opt-letter {
+            background-color: #ef4444 !important;
+            color: white !important;
+            border-color: #ef4444 !important;
+        }
+
+        @keyframes pulseRed {
+            0%, 100% { background-color: #fef2f2; color: #b91c1c; }
+            50% { background-color: #fee2e2; color: #991b1b; }
+        }
+        .timer-warning {
+            animation: pulseRed 1s infinite;
+            border-color: #ef4444 !important;
+        }
+
+        .slo-bar-bg { background-color: #e2e8f0; border-radius: 9999px; height: 8px; width: 100%; overflow: hidden; }
+        .slo-bar-fill { height: 100%; transition: width 1s ease-in-out; }
+        .progress-bar-fill { transition: width 0.3s ease-in-out; }
+        
+        /* Padding for safe areas on mobile devices */
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center">
+
+    <!-- Screen 1: Access Gate -->
+    <div id="gate-screen" class="min-h-screen w-full flex items-center justify-center p-4 md:p-6 page-transition">
+        <div class="max-w-md w-full bg-white rounded-[2rem] md:rounded-[2.5rem] shadow-2xl p-6 md:p-10 text-center border border-blue-100">
+            <div class="select-none">
+                <h1 class="text-3xl md:text-4xl font-extrabold text-blue-700 mb-1 tracking-tighter">EXAMIFY.PK</h1>
+                <div class="h-1 w-12 bg-blue-600 mx-auto rounded-full mb-4"></div>
+            </div>
+            <h2 class="text-base md:text-lg font-bold text-slate-700 mb-8 uppercase tracking-widest">MDCAT JUNOON BATCH</h2>
+            
+            <div class="space-y-5 md:space-y-6">
+                <div class="relative">
+                    <input type="text" id="access-code" placeholder="ENTER JUNOON CODE" 
+                           class="w-full px-4 py-4 md:px-6 md:py-5 rounded-xl md:rounded-2xl bg-slate-50 border-2 border-transparent focus:border-blue-500 focus:bg-white focus:outline-none text-center text-lg md:text-xl font-black uppercase tracking-[0.2em] transition-all">
+                </div>
+                
+                <button onclick="unlockContent()" 
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-4 md:py-5 rounded-xl md:rounded-2xl shadow-xl shadow-blue-200 transform active:scale-95 transition-all text-base md:text-lg flex items-center justify-center gap-2">
+                    <span>START TEST</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+                
+                <p id="error-msg" class="text-red-500 font-bold text-sm hidden">Invalid Access Code! Contact Admin</p>
+            </div>
+
+            <p class="mt-8 md:mt-10 text-slate-400 text-[10px] md:text-xs font-semibold uppercase tracking-widest">SUPPORT & MOVEMENT • 100 MCQs</p>
+        </div>
+    </div>
+
+    <!-- Screen 2: App Container -->
+    <div id="main-app" class="hidden w-full max-w-5xl mx-auto px-0 md:px-8 py-0 md:py-8 flex-col flex-grow page-transition relative pb-24 md:pb-0">
+        
+        <!-- Mobile Optimized Sticky Header -->
+        <header class="sticky top-0 md:top-4 z-40 bg-white/95 backdrop-blur-md shadow-sm md:shadow-md border-b md:border border-blue-100 md:rounded-[2rem] p-3 md:p-6 w-full flex flex-col gap-2 md:flex-row md:justify-between transition-all mb-6 md:mb-8">
+            <div class="flex justify-between items-center w-full md:w-auto">
+                <div class="text-left cursor-pointer select-none flex-shrink-0" id="header-logo">
+                    <h1 class="text-xl md:text-3xl font-extrabold text-blue-700 tracking-tighter hover:scale-105 transition-transform origin-left">EXAMIFY.PK</h1>
+                    <p class="text-[8px] md:text-xs font-bold text-blue-400 uppercase tracking-widest hidden md:block">MDCAT 2026 PREP</p>
+                </div>
+                
+                <!-- Timer Display -->
+                <div id="timer-container" class="bg-red-50 border border-red-200 text-red-700 text-sm md:text-lg font-black rounded-lg md:rounded-xl px-3 py-1.5 md:px-5 md:py-3 shadow-inner flex items-center gap-1.5 md:gap-2">
+                    <i class="fa-solid fa-clock"></i> <span id="timer-display">100:00</span>
+                </div>
+
+                <!-- Desktop Score Display (Hidden until submit) -->
+                <div id="score-display" class="hidden md:hidden bg-white px-6 py-2 rounded-xl border-2 border-blue-600 items-center gap-4 justify-center shadow-md">
+                    <div class="text-right">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Final Score</p>
+                        <p class="text-xl font-black text-blue-700"><span id="score-value">0</span> / 100</p>
+                    </div>
+                    <div class="h-10 w-10 bg-blue-600 text-white rounded-full flex items-center justify-center text-xl shadow-inner flex-shrink-0">
+                        <i class="fa-solid fa-check"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Attempted Progress Bar -->
+            <div id="progress-container" class="bg-blue-50 border border-blue-100 rounded-lg md:rounded-xl px-3 py-1.5 md:px-3 md:py-2 shadow-inner w-full md:w-64 flex flex-col justify-center">
+                <div class="flex justify-between items-center mb-1 w-full gap-4">
+                    <span class="text-[9px] md:text-[10px] font-black text-blue-600 uppercase tracking-widest">Attempted</span>
+                    <span class="text-[10px] md:text-xs font-black text-blue-800"><span id="attempted-count">0</span> / 100</span>
+                </div>
+                <div class="w-full bg-blue-200/50 rounded-full h-1.5 md:h-2">
+                    <div id="live-progress-bar" class="bg-blue-600 h-1.5 md:h-2 rounded-full progress-bar-fill" style="width: 0%"></div>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-grow flex flex-col w-full px-3 md:px-0">
+            <div class="mb-5 md:mb-8 px-3 md:px-4 border-l-4 border-blue-600">
+                <h2 class="text-lg md:text-2xl font-black text-slate-800 uppercase tracking-tight">Support and Movement</h2>
+                <p class="text-slate-500 text-[10px] md:text-sm font-semibold mt-1 md:mt-2">
+                    <i class="fa-solid fa-hourglass-half text-blue-500 mr-1 md:mr-1.5"></i>You have 60 seconds per question. Explanations & PMDC SLO Report will appear upon submission.
+                </p>
+            </div>
+
+            <!-- PMDC SLO Report (Hidden until submit) -->
+            <div id="slo-report-container" class="hidden mb-8 md:mb-12 bg-white rounded-[1.25rem] md:rounded-[2rem] border md:border-2 border-slate-200 shadow-lg md:shadow-xl p-4 md:p-8 page-transition">
+                <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 md:gap-4 mb-4 md:mb-6 border-b border-slate-100 pb-4 md:pb-5">
+                    <div class="flex items-center gap-3 md:gap-4">
+                        <div class="w-10 h-10 md:w-12 md:h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xl md:text-2xl shadow-inner shrink-0">
+                            <i class="fa-solid fa-chart-pie"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg md:text-2xl font-black text-slate-800 tracking-tight">PMDC SLO Calibrator</h2>
+                            <p class="text-slate-500 text-[10px] md:text-sm font-medium mt-0.5 md:mt-1">Detailed performance analysis based on official PMDC objectives.</p>
+                        </div>
+                    </div>
+                    <button onclick="document.getElementById('questions-container').scrollIntoView({behavior: 'smooth'})" class="px-4 py-2 md:px-5 md:py-2.5 bg-slate-100 hover:bg-blue-50 text-blue-600 font-bold rounded-lg md:rounded-xl transition-colors flex items-center justify-center gap-2 text-xs md:text-sm whitespace-nowrap active:scale-95">
+                        Review Answers <i class="fa-solid fa-arrow-down"></i>
+                    </button>
+                </div>
+                <div id="slo-list" class="space-y-3 md:space-y-6">
+                    <!-- SLO results injected via JS -->
+                </div>
+            </div>
+
+            <!-- Questions Container -->
+            <div id="questions-container" class="space-y-4 md:space-y-6"></div>
+
+            <!-- Desktop Action Buttons -->
+            <div class="hidden md:flex mt-12 pt-8 border-t-2 border-blue-100 flex-row justify-between items-center gap-4">
+                <button id="reset-btn" class="px-8 py-4 bg-white border-2 border-blue-200 text-blue-600 font-bold rounded-2xl hover:bg-blue-50 hover:border-blue-300 active:scale-95 transition-all hidden flex items-center justify-center gap-3">
+                    <i class="fa-solid fa-rotate-right"></i> RETRY TEST
+                </button>
+                
+                <button id="submit-btn" class="px-10 py-4 bg-blue-600 text-white font-extrabold rounded-2xl shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition-all flex items-center justify-center gap-3 text-lg ml-auto">
+                    <i class="fa-solid fa-clipboard-check text-xl"></i> SUBMIT ANSWERS
+                </button>
+            </div>
+        </main>
+
+        <footer class="mt-10 md:mt-16 mb-4 md:mb-8 py-6 md:py-8 text-center border-t border-slate-200">
+            <p class="text-[10px] md:text-xs font-bold text-slate-400 tracking-[0.2em]">© EXAMIFY.PK - MDCAT PREP <span id="current-year"></span></p>
+        </footer>
+    </div>
+
+    <!-- Mobile Bottom Action Bar (Fixed) -->
+    <div id="mobile-action-bar" class="md:hidden fixed bottom-0 left-0 w-full bg-white/95 backdrop-blur-md border-t border-slate-200 p-4 z-50 shadow-[0_-5px_15px_-3px_rgba(0,0,0,0.08)] pb-safe transition-transform duration-300 transform translate-y-full">
+        <!-- Pre-submit state -->
+        <div id="mobile-progress-state" class="flex justify-between items-center w-full">
+            <div class="text-left flex flex-col">
+                <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Questions</span>
+                <span class="text-sm font-black text-slate-800"><span id="mobile-attempted-count">0</span> / 100</span>
+            </div>
+            <button id="mobile-submit-btn" class="px-6 py-2.5 bg-blue-600 text-white font-extrabold rounded-xl shadow-md shadow-blue-200 active:scale-95 transition-all text-sm flex items-center gap-2">
+                <i class="fa-solid fa-clipboard-check"></i> SUBMIT
+            </button>
+        </div>
+        <!-- Post-submit state -->
+        <div id="mobile-result-state" class="hidden justify-between items-center w-full">
+            <div class="text-left flex items-center gap-3">
+                <div class="h-9 w-9 bg-blue-600 text-white rounded-full flex items-center justify-center text-lg shadow-inner">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Score</span>
+                    <span class="text-base font-black text-blue-700"><span id="mobile-score-value">0</span> / 100</span>
+                </div>
+            </div>
+            <button id="mobile-reset-btn" class="px-5 py-2.5 bg-slate-100 border border-slate-200 text-blue-600 font-extrabold rounded-xl active:scale-95 transition-all text-sm flex items-center gap-2">
+                <i class="fa-solid fa-rotate-right"></i> RETRY
+            </button>
+        </div>
+    </div>
+
+    <!-- Motivational Easter Egg Modal -->
+    <div id="egg-modal" class="fixed inset-0 bg-blue-900/90 backdrop-blur-md hidden flex-col items-center justify-center z-50 p-6 opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-[2rem] md:rounded-[3rem] p-8 md:p-10 max-w-md w-full text-center shadow-2xl scale-0 transition-transform duration-500" id="egg-content">
+            <div class="w-16 h-16 md:w-20 md:h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-5 md:mb-6 border-4 border-blue-100 shadow-inner">
+                <i class="fa-solid fa-user-doctor text-3xl md:text-4xl text-blue-600"></i>
+            </div>
+            <h3 class="text-xl md:text-2xl font-black text-blue-700 mb-3 md:mb-4 uppercase tracking-tighter">Secret Unlocked!</h3>
+            <p class="text-sm md:text-base text-slate-600 font-medium leading-relaxed mb-6 md:mb-8 italic">"Success is not final, failure is not fatal: it is the <span class="text-blue-600 font-bold">Junoon</span> to continue that counts. Keep pushing, future doctor!"</p>
+            <button onclick="closeEgg()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 md:py-4 rounded-xl md:rounded-2xl shadow-lg transition-colors active:scale-95 transform text-sm md:text-base">CONTINUE TEST</button>
+        </div>
+    </div>
+
+    <script>
+        const VALID_CODES = ["JUNOON-0010", "JUNOON-0020", "JUNOON-0030"];
+        document.getElementById('current-year').innerText = new Date().getFullYear();
+
+        // PMDC SLO Definitions
+        const SLO_DEFS = {
+            "9.1": "Describe cartilage, muscle and bone",
+            "9.2": "Characteristics and functions of cartilage and bone",
+            "9.3": "Compare smooth, cardiac and skeletal muscles",
+            "9.4": "Ultra-structure of skeletal muscles",
+            "9.5": "Process of skeletal muscle contraction",
+            "9.6": "Classify joints",
+            "9.7": "Arthritis"
+        };
+
+        // 100 MCQs mapped with PMDC SLOs and Explanations
+        const quizData = [
+            { id: 1, text: "The term given for the small cylinders that make up the cortical bone is:", options: ["Trabeculae", "Haversian canals", "Osteons", "Lamellae"], answer: 2, slo: "9.1", exp: "Osteons (Haversian systems) are the fundamental functional units of compact (cortical) bone." },
+            { id: 2, text: "In human endoskeleton, ball and socket joint is observed between:", options: ["Humerus + pelvic girdle", "Femur + pectoral girdle", "Humerus + pectoral girdle", "A and B"], answer: 2, slo: "9.6", exp: "The shoulder joint (humerus and pectoral girdle) and hip joint are classic ball and socket joints." },
+            { id: 3, text: "It is commonly known as actomyosin complex inhibitor.", options: ["Myosin filament", "Actin chain", "Troponin", "Tropomyosin"], answer: 3, slo: "9.4", exp: "Tropomyosin blocks the myosin-binding sites on actin, inhibiting the actomyosin complex until calcium is present." },
+            { id: 4, text: "Each myosin head has:", options: ["1 binding site", "2 binding sites", "3 binding sites", "4 binding sites"], answer: 1, slo: "9.4", exp: "Each myosin head contains two essential binding sites: one for ATP and one for Actin." },
+            { id: 5, text: "Synovia reduces friction between:", options: ["Bones of cranium", "Articulating cartilage surfaces", "A and B", "None of these"], answer: 1, slo: "9.6", exp: "Synovial fluid lubricates the articulating hyaline cartilage surfaces in synovial joints to prevent friction." },
+            { id: 6, text: "Endomysium is a layer of connective tissue that encircles:", options: ["Epimysium", "Muscle fascicle", "Myofibril", "None of these (Muscle Fiber)"], answer: 3, slo: "9.1", exp: "The endomysium is the fine connective tissue sheath surrounding an individual muscle fiber." },
+            { id: 7, text: "Calcium binding sites are located on:", options: ["Thin filament and thick filaments", "Myosin tail", "Myosin head", "Thin filament (Troponin)"], answer: 3, slo: "9.4", exp: "Calcium binds specifically to Troponin-C, which is located on the thin actin filament." },
+            { id: 8, text: "The connective tissue that surrounds each fascicle in a skeletal muscle is:", options: ["Epimysium", "Perimysium", "Endomysium", "Sarcolemma"], answer: 1, slo: "9.1", exp: "The perimysium binds multiple muscle fibers together to form a bundle called a fascicle." },
+            { id: 9, text: "It prevents a single nerve impulse from continuously stimulating a muscle fiber.", options: ["Acetylcholinesterase", "ATP", "Calcium ions", "Tropomyosin"], answer: 0, slo: "9.5", exp: "Acetylcholinesterase breaks down acetylcholine in the synaptic cleft, ensuring the stimulus is brief." },
+            { id: 10, text: "Trace the features of unstriated involuntary muscles.", options: ["Long cylindrical fibres", "Spindle-shaped with a single nucleus", "Possessing intercalated discs", "Spindle-shaped with two nuclei"], answer: 1, slo: "9.3", exp: "Smooth muscles are unstriated, involuntary, and have spindle-shaped cells with a central single nucleus." },
+            { id: 11, text: "The part of bone is filled with red bone marrow that produces blood cells is:", options: ["Medullary canal", "Metaphysis", "Diaphysis", "Epiphysis"], answer: 3, slo: "9.2", exp: "The spongy bone inside the epiphysis of long bones contains red marrow responsible for hematopoiesis." },
+            { id: 12, text: "The function of osteoclasts in bone remodeling is to:", options: ["Break down and resorb bone tissue", "Secrete bone matrix", "Maintain healthy bone", "None of these"], answer: 0, slo: "9.2", exp: "Osteoclasts are specialized macrophages that dissolve and resorb bone tissue during remodeling." },
+            { id: 13, text: "Identify the structure of muscle cell. (Narrow, Tubular invaginations)", options: ["Sarcoplasmic reticulum", "Troponin-T", "Transverse tubule", "Proximal convoluted tubule"], answer: 2, slo: "9.4", exp: "Transverse (T) tubules are invaginations of the sarcolemma that conduct action potentials deep into the muscle fiber." },
+            { id: 14, text: "The type of joint that provides back and forth movement in one plane is:", options: ["Condyloid joint", "Hinge joint", "Ball and socket joint", "Suture"], answer: 1, slo: "9.6", exp: "Hinge joints, like the elbow and knee, only permit uniaxial movement (flexion and extension)." },
+            { id: 15, text: "The cells responsible for phagocytizing the bony matrix are:", options: ["Osteoblasts", "Osteocytes", "Osteoclasts", "Osteogenic cells"], answer: 2, slo: "9.2", exp: "Osteoclasts break down (phagocytize) the bony matrix to release minerals into the blood." },
+            { id: 16, text: "Twisting movement is provided by which type of joint(s)?", options: ["Ball and socket joint", "Hinge joint", "Pivot joint", "A, B and C"], answer: 2, slo: "9.6", exp: "Pivot joints, such as the radioulnar joint, allow for rotational (twisting) movement." },
+            { id: 17, text: "The two hip bones are linked by:", options: ["Ball and socket joint", "Hinge joint", "Condyloid joint", "Cartilaginous joint"], answer: 3, slo: "9.6", exp: "The pubic symphysis, linking the two hip bones, is a slightly movable cartilaginous joint." },
+            { id: 18, text: "All of the following functions are related to smooth muscles except:", options: ["Controls involuntary movements in organs", "Regulates blood vessel diameter", "Controls voluntary movements of limbs", "Facilitates body fluid movement (lymph)"], answer: 2, slo: "9.3", exp: "Voluntary movements of the limbs are strictly controlled by skeletal muscles, not smooth muscles." },
+            { id: 19, text: "Condyloid joint is the:", options: ["Modified hinge joint", "Modified pivot joint", "Modified gliding joint", "Modified ball and socket joint"], answer: 3, slo: "9.6", exp: "A condyloid joint is essentially a modified ball and socket joint that allows biaxial movement but prevents rotation." },
+            { id: 20, text: "Identify the function of osteoclasts.", options: ["Form spongy bone", "Phagocytize bony matrix and aid demineralization", "Produce new bone cells", "Secrete cartilage for growth plates"], answer: 1, slo: "9.2", exp: "Osteoclasts secrete acids and enzymes to demineralize and phagocytize the bone matrix." },
+            { id: 21, text: "Cardiac muscle cells are interconnected by specialized structures known as:", options: ["Sarcomeres", "Tendons", "Intercalated discs", "Ligaments"], answer: 2, slo: "9.3", exp: "Intercalated discs contain gap junctions that allow cardiac cells to contract sequentially as a functional syncytium." },
+            { id: 22, text: "During muscle contraction, calcium ions after releasing from SR attach to:", options: ["TnT", "TnI", "TnC", "Tropomyosin"], answer: 2, slo: "9.5", exp: "Calcium specifically binds to the Troponin-C (TnC) subunit to initiate contraction." },
+            { id: 23, text: "When osteoblasts are isolated by the surrounded matrix:", options: ["They become osteogenic cells.", "They die.", "They become osteocytes.", "They become osteoclasts."], answer: 2, slo: "9.2", exp: "Once osteoblasts secrete bone matrix and become entrapped in lacunae, they mature into osteocytes." },
+            { id: 24, text: "Identify the tissue type from following features: (1) Provides cushion (II) Reduce friction (III) Protect bones", options: ["Perichondrium", "Osteocytes", "Periosteum", "Cartilage"], answer: 3, slo: "9.1", exp: "Cartilage covers articular surfaces to reduce friction, act as a cushion, and protect bone ends." },
+            { id: 25, text: "The role of myosin heads in muscle contraction is:", options: ["To bind to tropomyosin", "To pull actin filaments towards the M-line", "To facilitate", "To regulate"], answer: 1, slo: "9.5", exp: "Myosin heads perform a power stroke, pulling actin filaments towards the center (M-line) of the sarcomere." },
+            { id: 26, text: "The role of the calcium pump in muscle relaxation is:", options: ["To increase calcium ion concentration in the cytosol.", "To decrease calcium ion concentration in the cytosol.", "To transport calcium ions out of the muscle fiber.", "To store calcium ions in the sarcoplasmic reticulum."], answer: 1, slo: "9.5", exp: "The active calcium pump moves Ca2+ back into the SR, decreasing cytosolic levels to allow relaxation." },
+            { id: 27, text: "The main components of bone are:", options: ["Calcium phosphate and osteons", "Minerals and water", "Collagen fibers and cells", "Hydroxyapatite and collagen"], answer: 3, slo: "9.2", exp: "Bone matrix is primarily a composite of flexible collagen fibers and rigid hydroxyapatite crystals." },
+            { id: 28, text: "The region of the sarcomere where the actin filaments are anchored is:", options: ["Z-line", "M-line", "H-zone", "I-band"], answer: 0, slo: "9.4", exp: "Actin (thin) filaments are firmly anchored to the Z-line, marking the boundaries of a sarcomere." },
+            { id: 29, text: "Osteoblasts become trapped in the bone matrix and develop into:", options: ["Osteoblasts", "Osteocytes", "Osteoclasts", "Chondroblasts"], answer: 1, slo: "9.2", exp: "Trapped osteoblasts differentiate into mature bone-maintaining cells called osteocytes." },
+            { id: 30, text: "In rheumatoid arthritis, immune system of an individual attacks:", options: ["Articular cartilage", "Ends of bones", "Synovial membrane", "Deposition of crystals of uric acid"], answer: 2, slo: "9.7", exp: "Rheumatoid arthritis is an autoimmune condition where the body mistakenly attacks its own synovial membranes." },
+            { id: 31, text: "The branching network of cardiac cells forms a functional unit called as a:", options: ["Fascicle", "Sarcomere", "Syncytium", "Myofibril"], answer: 2, slo: "9.3", exp: "Because cardiac cells are electrically coupled, they act as a single functional mass called a syncytium." },
+            { id: 32, text: "The role of the motor neuron in muscle contraction is:", options: ["To promote muscle growth", "To stimulate muscle fatigue", "To regulate calcium ion binding", "To transmit nerve impulses to muscle fibers"], answer: 3, slo: "9.5", exp: "Motor neurons carry electrical action potentials from the CNS directly to skeletal muscle fibers to stimulate contraction." },
+            { id: 33, text: "Cartilage obtains nutrients through:", options: ["Direct absorption from the gut", "Blood vessels", "Diffusion from surrounding tissues", "Lymphatic vessels"], answer: 2, slo: "9.2", exp: "Cartilage is avascular; its cells (chondrocytes) must obtain nutrients via diffusion from surrounding connective tissue (perichondrium)." },
+            { id: 34, text: "The binding of calcium with troponin results in:", options: ["Conformation shift in tropomyosin", "Conformation shift in myosin head", "Conformation shift in sarcolemma", "All of these"], answer: 0, slo: "9.5", exp: "Calcium binding causes troponin to change shape, which physically pulls tropomyosin away from actin binding sites." },
+            { id: 35, text: "The 80% percentage of the skeleton is composed of:", options: ["Cancellous bone", "Cortical bone", "Fibrocartilage", "Collagen"], answer: 1, slo: "9.2", exp: "Dense, compact cortical bone makes up about 80% of the total skeletal mass." },
+            { id: 36, text: "In a sarcomere, the A-band has a slightly lighter middle region called as:", options: ["H-zone", "M-line", "A-band", "I-band"], answer: 0, slo: "9.4", exp: "The H-zone is the central region of the A-band where only thick myosin filaments are present, making it lighter." },
+            { id: 37, text: "The muscle type that is striated but under involuntary control is:", options: ["Skeletal muscle", "Smooth muscle", "Cardiac muscle", "Arrector pili muscle"], answer: 2, slo: "9.3", exp: "Cardiac muscle features striations like skeletal muscle but functions involuntarily like smooth muscle." },
+            { id: 38, text: "The cells that are responsible for secreting the bone matrix are:", options: ["Osteoblasts", "Osteocytes", "Osteoclasts", "Osteoprogenitor cells"], answer: 0, slo: "9.2", exp: "Osteoblasts are the primary bone-building cells that secrete the organic matrix (osteoid)." },
+            { id: 39, text: "What happens to the muscle fiber when the nerve impulse ceases?", options: ["It contracts forcefully.", "It relaxes.", "It remains unchanged.", "It becomes stimulated."], answer: 1, slo: "9.5", exp: "Without nerve impulses, calcium is pumped away, tropomyosin covers actin, and the muscle relaxes." },
+            { id: 40, text: "The role of acetylcholine in muscle contraction is:", options: ["To send back calcium ions from cytosol to SR", "To bind to myosin and initiate contraction", "To bind to receptors on motor end plate to trigger AP", "To inhibit muscle contraction"], answer: 2, slo: "9.5", exp: "Acetylcholine bridges the synaptic cleft and binds to sarcolemma receptors, triggering muscle depolarization." },
+            { id: 41, text: "The endosteum contains progenitor stem cells called as:", options: ["Osteoprogenitor cells", "Osteocytes", "Osteoblasts", "Either A, B or C"], answer: 0, slo: "9.1", exp: "Osteoprogenitor cells are stem cells in the periosteum and endosteum that differentiate into osteoblasts." },
+            { id: 42, text: "What happens to the myosin head after the power stroke?", options: ["It binds to a new actin filament.", "It is degraded.", "It remains attached to the actin filament.", "It detaches from the actin filament and resumes its starting position."], answer: 3, slo: "9.5", exp: "Upon binding a new ATP molecule, the myosin head detaches from actin and recocks to its starting position." },
+            { id: 43, text: "The T-tubules are the invaginations of:", options: ["Epimysium", "Sarcolemma", "Sarcoplasmic reticulum", "Axon terminals"], answer: 1, slo: "9.4", exp: "Transverse tubules are inward extensions of the cell membrane (sarcolemma)." },
+            { id: 44, text: "In bone, the canal that contains blood vessels, nerve fibers and lymphatic vessels is:", options: ["Haversian canal", "Canaliculi", "Eustachian canal", "Semicircular canal"], answer: 0, slo: "9.1", exp: "The central Haversian canal runs longitudinally through osteons, carrying blood vessels and nerves." },
+            { id: 45, text: "The main components of the firm matrix produced by chondrocytes are: (1) Elastin (II) Collagen protein (III) Glycogen (IV) Non-collagenous proteins (V) Proteoglycan", options: ["I, II and III", "I, III and V", "II, IV and V", "I, II and IV"], answer: 2, slo: "9.2", exp: "Cartilage matrix primarily consists of collagen, proteoglycans, and non-collagenous proteins." },
+            { id: 46, text: "Which of the following statements about sarcomere is correct?", options: ["A-band has both thin and thick filaments", "I-band has only thick filaments", "Both A and B", "None of these"], answer: 0, slo: "9.4", exp: "The dark A-band encompasses the entire length of the thick filament, including regions overlapping with thin filaments." },
+            { id: 47, text: "The unique feature in cardiac muscle cells that is not found in other muscle types is:", options: ["Multinucleated cells", "Presence of intercalated discs", "Actin and myosin filaments", "Involuntary contraction"], answer: 1, slo: "9.3", exp: "Only cardiac muscle cells are connected end-to-end via specialized intercalated discs." },
+            { id: 48, text: "The region between the middle and terminal region of a long bone is:", options: ["Diaphysis", "Epiphysis", "Metaphysis", "Trabeculae"], answer: 2, slo: "9.1", exp: "The metaphysis is the transitional zone between the shaft (diaphysis) and the end (epiphysis) of a long bone." },
+            { id: 49, text: "Skeletal muscle cells are:", options: ["Flat and unstriated", "Cylindrical and striated", "Spherical and smooth", "Irregular and branched"], answer: 1, slo: "9.3", exp: "Skeletal muscle fibers are long, multinucleated, cylindrical cells featuring visible striations." },
+            { id: 50, text: "Gliding joint is", options: ["Plane joint", "Pivot joint", "Hinge joint", "Fibrous joint"], answer: 0, slo: "9.6", exp: "A gliding joint (plane joint) features flat articulating surfaces allowing short sliding movements." },
+            { id: 51, text: "Autoimmune form of arthritis is:", options: ["Spondylosis", "Rheumatoid arthritis", "Osteoarthritis", "Gout"], answer: 1, slo: "9.7", exp: "Rheumatoid arthritis occurs when the immune system mistakenly attacks the lining of the joints." },
+            { id: 52, text: "What frees the myosin head from the actin filament?", options: ["Release of calcium ions", "Hydrolysis of ATP", "Depolarization of troponin", "Binding of a new ATP molecule"], answer: 3, slo: "9.5", exp: "The mechanical detachment of the myosin head from actin strictly requires the binding of a fresh ATP molecule." },
+            { id: 53, text: "The periosteum is not concerned with:", options: ["I only (Site for RBC production)", "II only", "II and III", "None, as I, II and III are related"], answer: 0, slo: "9.1", exp: "RBC production happens in the red bone marrow, not in the periosteum membrane covering the bone." },
+            { id: 54, text: "The cartilage that is present at the bone surface in many joints is:", options: ["Fibrocartilage", "Hyaline cartilage", "Elastic cartilage", "Any of the above options"], answer: 1, slo: "9.1", exp: "Articular cartilage, which covers the ends of bones in synovial joints, is a type of smooth hyaline cartilage." },
+            { id: 55, text: "Gliding joint are observed in:", options: ["Humerus and radius", "Vertebrae (facets)", "Phalanges", "All of these"], answer: 1, slo: "9.6", exp: "The articular facets between vertebrae act as gliding (plane) joints for slight flexibility." },
+            { id: 56, text: "Trabeculae in the epiphysis work to:", options: ["Produce blood cells", "Provide structural support and lighten the bone", "Store fat", "Form compact bone"], answer: 1, slo: "9.2", exp: "The lattice-like trabeculae in spongy bone provide high strength while keeping the skeleton relatively light." },
+            { id: 57, text: "The characteristic(s) of elastic cartilage is/are:", options: ["The hardest", "The most flexible", "Found in IVDs", "All of these"], answer: 1, slo: "9.2", exp: "Elastic cartilage contains abundant elastic fibers, making it the most highly flexible type of cartilage." },
+            { id: 58, text: "What allows the rapid transmission of electrical impulses between cardiomyocytes in the cardiac syncytium?", options: ["Cell membrane proteins", "Intercalated discs", "Gap junctions only", "T-tubules"], answer: 1, slo: "9.3", exp: "Intercalated discs contain gap junctions which act as electrical synapses between cardiac cells." },
+            { id: 59, text: "The concentric layers of collagen and hydroxyapatite that make up bone are known as:", options: ["Osteons", "Lamellae", "Trabeculae", "Periosteum"], answer: 1, slo: "9.1", exp: "Bone matrix is laid down in concentric rings called lamellae around the central canal." },
+            { id: 60, text: "The characteristic that is true about cardiac muscles is:", options: ["They are the weakest muscles in the body.", "They require periodic rest like skeletal muscles.", "They are highly fatigue-resistant.", "They work voluntarily throughout the body."], answer: 2, slo: "9.3", exp: "Due to abundant mitochondria and oxygen supply, cardiac muscle is incredibly fatigue-resistant." },
+            { id: 61, text: "The role played by osteocytes in the healing of fractures is:", options: ["To phagocytize bony matrix", "To breaking down composite material in bones and secrete bone matrix", "To direct osteoblasts to the site of damage", "None of these"], answer: 3, slo: "9.2", exp: "Osteocytes primarily maintain bone; fracture healing is actively driven by osteoblasts (building) and osteoclasts (remodeling)." },
+            { id: 62, text: "The component that hydrolyzes ATP during muscle contraction is:", options: ["Myosin tail", "Troponin", "Myosin head", "AchE"], answer: 2, slo: "9.4", exp: "The myosin head contains intrinsic ATPase activity to hydrolyze ATP and provide energy for the power stroke." },
+            { id: 63, text: "This type of cartilage absorbs shock and provides support in weight-bearing areas:", options: ["Fibrocartilage", "Hyaline cartilage", "Elastic cartilage", "Any of the above options"], answer: 0, slo: "9.2", exp: "Fibrocartilage contains dense collagen bundles, making it highly compressible for shock absorption (e.g., knee menisci)." },
+            { id: 64, text: "The defining characteristic of skeletal muscles in terms of their attachment is:", options: ["They are attached to internal organs.", "They are attached to the skeleton.", "They are attached to blood vessels.", "They are attached to the skin."], answer: 1, slo: "9.3", exp: "Skeletal muscles are functionally defined by their attachment to bones via tendons to produce movement." },
+            { id: 65, text: "The continuous working capability of cardiac muscles is primarily supported by:", options: ["Spindle-shaped structure", "Abundant glycogen stores only", "Multiple nuclei per cell", "Abundant mitochondria and uninterrupted oxygenated blood supply."], answer: 3, slo: "9.3", exp: "Massive numbers of mitochondria and excellent blood supply prevent cardiac muscle from relying on anaerobic respiration." },
+            { id: 66, text: "Identify the component of bone: (1) Hollow shaft of long bones. (II) Bone marrow is stored.", options: ["Trabeculae", "Medullary cavity", "Diaphysis", "Haversian canal"], answer: 1, slo: "9.1", exp: "The medullary cavity is the hollow region in the diaphysis that stores yellow bone marrow." },
+            { id: 67, text: "Identify the features observed at a joint during arthritis: (1) Enlarged muscles. (II) Inflammation. (III) High blood pressure. (IV) Degeneration.", options: ["I and II", "II and III", "II and IV", "III and IV"], answer: 2, slo: "9.7", exp: "Arthritis is clinically defined by severe inflammation and progressive degeneration of joint structures." },
+            { id: 68, text: "It is located between the trapezium bone of wrist and the 1st metacarpal bone of the thumb.", options: ["Pivot joint", "Hinge joint", "Ball and socket joint", "Saddle joint"], answer: 3, slo: "9.6", exp: "The carpometacarpal joint of the thumb is the classic example of a highly mobile saddle joint." },
+            
+            // ADDED 32
+            { id: 69, text: "Which of the following tissues connects a muscle to a bone?", options: ["Ligament", "Tendon", "Cartilage", "Synovium"], answer: 1, slo: "9.1", exp: "Tendons are dense connective tissues that anchor skeletal muscles to bones." },
+            { id: 70, text: "The main shaft of a long bone, which contains the medullary cavity, is termed the:", options: ["Epiphysis", "Diaphysis", "Metaphysis", "Periosteum"], answer: 1, slo: "9.1", exp: "The diaphysis is the long, cylindrical main shaft of long bones." },
+            { id: 71, text: "What is the fundamental functional and contractile unit of a skeletal muscle fiber?", options: ["Myofibril", "Sarcolemma", "Sarcomere", "Fascicle"], answer: 2, slo: "9.4", exp: "The sarcomere, bordered by Z-lines, is the smallest contracting unit of muscle tissue." },
+            { id: 72, text: "The knee and elbow joints, which allow movement in primarily one plane, are classified as:", options: ["Ball and socket joints", "Pivot joints", "Hinge joints", "Gliding joints"], answer: 2, slo: "9.6", exp: "Hinge joints operate like a door hinge, restricted to flexion and extension in a single plane." },
+            { id: 73, text: "How many bones constitute the adult human axial skeleton?", options: ["126", "80", "206", "60"], answer: 1, slo: "9.1", exp: "The axial skeleton consists of 80 bones (skull, vertebral column, and rib cage)." },
+            { id: 74, text: "During the initiation of a muscle contraction, the binding of calcium ions to troponin causes which immediate subsequent event?", options: ["Hydrolysis of ATP on the myosin head", "Displacement of tropomyosin, exposing active sites on actin", "The generation of a power stroke", "The detachment of the myosin head from the actin filament"], answer: 1, slo: "9.5", exp: "Calcium shifts troponin, which drags tropomyosin away from the myosin-binding sites on actin." },
+            { id: 75, text: "In a patient suffering from osteoporosis, which cellular activity is most likely outpacing the other?", options: ["Osteocyte activity is greater than osteoblast activity", "Osteoclast activity is greater than osteoblast activity", "Osteoblast activity is greater than osteoclast activity", "Chondrocyte activity is greater than osteocyte activity"], answer: 1, slo: "9.2", exp: "Osteoporosis occurs when bone-destroying osteoclasts outpace bone-building osteoblasts." },
+            { id: 76, text: "Which of the following statements is correct regarding the A-band of a sarcomere during full muscle contraction?", options: ["It shortens considerably.", "It lengthens to overlap the Z-line.", "Its length remains completely unchanged.", "It disappears entirely as the H-zone expands."], answer: 2, slo: "9.4", exp: "Because the thick myosin filaments themselves do not change length, the A-band length remains constant during contraction." },
+            { id: 77, text: "A 55-year-old male presents with severe, sudden joint pain, particularly in his big toe. Blood tests reveal elevated levels of uric acid. This condition is diagnosed as:", options: ["Rheumatoid arthritis", "Osteoarthritis", "Gout", "Osteomalacia"], answer: 2, slo: "9.7", exp: "Gout is a metabolic type of arthritis caused by the painful deposition of uric acid crystals in joints." },
+            { id: 78, text: "The thick filaments of a skeletal muscle fiber are composed primarily of the protein:", options: ["Actin", "Myosin", "Troponin", "Tropomyosin"], answer: 1, slo: "9.4", exp: "Myosin molecules bundle together to form the thick filaments in the sarcomere." },
+            { id: 79, text: "Which muscle tissue is histologically described as striated, involuntary, and uniquely possessing intercalated discs?", options: ["Skeletal muscle", "Smooth muscle", "Cardiac muscle", "Multi-unit smooth muscle"], answer: 2, slo: "9.3", exp: "Cardiac muscle is the only tissue type that is both striated and equipped with intercalated discs." },
+            { id: 80, text: "Haversian systems (osteons), consisting of concentric lamellae surrounding a central canal, are the characteristic structural units of:", options: ["Spongy (cancellous) bone", "Compact (cortical) bone", "Hyaline cartilage", "Fibrocartilage"], answer: 1, slo: "9.1", exp: "Compact bone relies on tight cylindrical osteons for its immense density and strength." },
+            { id: 81, text: "When an action potential reaches the neuromuscular junction, which neurotransmitter is released into the synaptic cleft to initiate muscle depolarization?", options: ["Dopamine", "Serotonin", "Acetylcholine", "Norepinephrine"], answer: 2, slo: "9.5", exp: "Motor neurons universally use Acetylcholine (ACh) to stimulate skeletal muscle fibers." },
+            { id: 82, text: "The accumulation of which of the following substances in muscle tissue is primarily associated with muscle fatigue during intense, anaerobic exercise?", options: ["ATP", "Lactic acid", "Glycogen", "Creatine phosphate"], answer: 1, slo: "9.5", exp: "Anaerobic respiration produces lactic acid, which drops intracellular pH and causes fatigue." },
+            { id: 83, text: "What is the highly specialized function of the sarcoplasmic reticulum in a skeletal muscle cell?", options: ["Active synthesis of ATP", "Synthesis of contractile proteins", "Storage and rapid release of calcium ions", "Conduction of electrical impulses deep into the cell"], answer: 2, slo: "9.4", exp: "The SR is a modified smooth ER designed exclusively for calcium storage and release." },
+            { id: 84, text: "According to the sliding filament model, the actual 'power stroke' occurs immediately when:", options: ["ATP binds to the myosin head.", "ADP and inorganic phosphate (Pi) are released from the myosin head.", "Calcium binds to the troponin complex.", "The myosin head detaches from the actin filament."], answer: 1, slo: "9.5", exp: "The release of Pi and ADP alters the myosin head conformation, triggering the mechanical pull." },
+            { id: 85, text: "Which of the following is an autoimmune disorder that primarily causes chronic inflammation and thickening of the synovial membranes?", options: ["Gout", "Osteoarthritis", "Rheumatoid arthritis", "Tetanus"], answer: 2, slo: "9.7", exp: "Rheumatoid arthritis systematically destroys synovial joints via autoimmune inflammation." },
+            { id: 86, text: "The articulation between the atlas (C1) and axis (C2) vertebrae, allowing the head to turn from side to side, is an example of a:", options: ["Hinge joint", "Pivot joint", "Condyloid joint", "Saddle joint"], answer: 1, slo: "9.6", exp: "The odontoid process of the axis creates a pivot point for the atlas to rotate around." },
+            { id: 87, text: "Which type of tough cartilage acts as a shock absorber and is found primarily in the intervertebral discs and the menisci of the knee?", options: ["Elastic cartilage", "Hyaline cartilage", "Fibrocartilage", "Articular cartilage"], answer: 2, slo: "9.2", exp: "Fibrocartilage contains heavy collagen bundles, making it ideal for high-pressure areas." },
+            { id: 88, text: "What critical role does ATP play in the relaxation phase of a muscle fiber?", options: ["It provides energy to pump calcium ions back into the SR.", "It causes tropomyosin to slide over and block myosin-binding sites.", "It acts as an enzyme to break down acetylcholine.", "It binds to troponin to force the release of calcium ions."], answer: 0, slo: "9.5", exp: "ATP fuels the active transport calcium pumps that clear Ca2+ from the cytosol, enabling relaxation." },
+            { id: 89, text: "A physiological condition characterized by continuous, involuntary muscle spasms and twitching, often resulting from low calcium levels in the blood, is known as:", options: ["Tetanus", "Tetany", "Rigor mortis", "Muscular dystrophy"], answer: 1, slo: "9.5", exp: "Hypocalcemia causes overexcitability of nerves and muscles, leading to tetany (spasms)." },
+            { id: 90, text: "The pelvic girdle articulates with the head of the femur at a deep, cup-shaped socket known as the:", options: ["Glenoid cavity", "Acetabulum", "Obturator foramen", "Symphysis pubis"], answer: 1, slo: "9.6", exp: "The acetabulum forms the exceptionally stable socket of the hip joint." },
+            { id: 91, text: "Which of the following bones is a component of the axial skeleton, NOT the appendicular skeleton?", options: ["Scapula", "Clavicle", "Sternum", "Fibula"], answer: 2, slo: "9.1", exp: "The sternum (breastbone) is part of the axial rib cage, while the others are appendicular." },
+            { id: 92, text: "In adults, red bone marrow, which is highly active in hematopoiesis, is primarily located in the:", options: ["Medullary cavity of long bones", "Spongy bone of the epiphyses and flat bones", "Periosteum surrounding the diaphysis", "Central Haversian canals"], answer: 1, slo: "9.2", exp: "In adults, red marrow retreats from diaphyses to the spongy bone of flat bones and epiphyses." },
+            { id: 93, text: "During the depolarization phase of a skeletal muscle action potential, which ions rapidly rush into the muscle fiber through voltage-gated channels?", options: ["Potassium (K+)", "Calcium (Ca2+)", "Sodium (Na+)", "Chloride (Cl-)"], answer: 2, slo: "9.5", exp: "The influx of positively charged Sodium (Na+) ions reverses the membrane potential, causing depolarization." },
+            { id: 94, text: "The T-tubules (transverse tubules) found in skeletal muscle fibers are primarily invaginations of the:", options: ["Epimysium", "Sarcolemma", "Sarcoplasmic reticulum", "Endomysium"], answer: 1, slo: "9.4", exp: "T-tubules are continuous with the sarcolemma (cell membrane), allowing action potentials to dive deep into the cell." },
+            { id: 95, text: "Which structural component extends beyond the muscle fibers to form a continuous, tough connection with a bone (the tendon)?", options: ["The combined connective tissues (epimysium, perimysium, endomysium)", "The highly folded sarcolemma", "The network of the sarcoplasmic reticulum", "The clustered myofibrils"], answer: 0, slo: "9.1", exp: "The three layers of connective tissue converge at the end of the muscle to form the tendon." },
+            { id: 96, text: "A forensic pathologist examining a body notes the presence of rigor mortis. Physiologically, this state of sustained muscle rigidity occurs post-mortem primarily because:", options: ["Massive amounts of calcium are actively pumped out of the sarcoplasm.", "The cessation of ATP synthesis prevents myosin heads from detaching from actin.", "Acetylcholinesterase is no longer breaking down acetylcholine.", "Lactic acid accumulation permanently denatures the troponin-tropomyosin complex."], answer: 1, slo: "9.5", exp: "Without fresh ATP, myosin heads cannot mechanically detach from actin, locking the muscle in a rigid state." },
+            { id: 97, text: "A researcher applies a novel neurotoxin to a neuromuscular junction. While the motor neuron fires an action potential and releases acetylcholine, the muscle fiber fails to depolarize. The toxin most likely acts by:", options: ["Inhibiting the enzyme acetylcholinesterase in the synaptic cleft.", "Blocking the voltage-gated calcium channels on the presynaptic axon terminal.", "Functioning as a competitive antagonist at the nicotinic acetylcholine receptors.", "Inhibiting the active calcium pumps situated on the sarcoplasmic reticulum."], answer: 2, slo: "9.5", exp: "If ACh is released but depolarization fails, the toxin is likely blocking the ACh receptors on the muscle end-plate." },
+            { id: 98, text: "If a genetic mutation results in the synthesis of an abnormal Troponin-T subunit that cannot bind to its target, what is the most direct physiological consequence for the muscle fiber?", options: ["Tropomyosin will be unable to bind to the actin filament.", "Calcium ions will be completely unable to bind to the troponin complex.", "The troponin complex will fail to attach to tropomyosin, disrupting mechanical regulation.", "Myosin heads will lose their ATPase activity."], answer: 2, slo: "9.4", exp: "Troponin-T binds the troponin complex to tropomyosin; without it, the calcium signal cannot move tropomyosin." },
+            { id: 99, text: "Consider a weightlifter performing a heavy bicep curl. According to the physiological 'size principle' of motor unit recruitment, which sequence is accurate?", options: ["Large, fast-twitch units are recruited first.", "Small, slow-twitch oxidative units are recruited first, followed by larger, fast-twitch units.", "All available motor units are recruited simultaneously.", "Motor units innervating intrafusal muscle fibers are recruited first."], answer: 1, slo: "9.3", exp: "The body efficiently recruits smaller, fatigue-resistant units first before calling upon powerful, easily fatigued fast-twitch units." },
+            { id: 100, text: "A patient is suffering from Myasthenia Gravis. What is the exact pathophysiology of this condition at the cellular level?", options: ["Autoantibodies destroy the myelin sheath of motor neurons.", "Autoantibodies block or destroy acetylcholine receptors at the neuromuscular junction.", "The immune system attacks presynaptic voltage-gated calcium channels.", "Autoantibodies degrade the articular cartilage in synovial joints."], answer: 1, slo: "9.5", exp: "Myasthenia gravis limits muscle depolarization because autoantibodies destroy the crucial ACh receptors." }
+        ];
+
+        let userAnswers = {}; 
+        let isSubmitted = false;
+        let eggClicks = 0;
+        
+        // Timer Variables
+        let totalTimeSeconds = quizData.length * 60;
+        let timerInterval;
+
+        const gateScreen = document.getElementById('gate-screen');
+        const mainApp = document.getElementById('main-app');
+        const questionsContainer = document.getElementById('questions-container');
+        const submitBtn = document.getElementById('submit-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const scoreDisplay = document.getElementById('score-display');
+        const scoreValue = document.getElementById('score-value');
+        const errorMsg = document.getElementById('error-msg');
+        const timerDisplay = document.getElementById('timer-display');
+        const timerContainer = document.getElementById('timer-container');
+        const sloReportContainer = document.getElementById('slo-report-container');
+        const mobileActionBar = document.getElementById('mobile-action-bar');
+
+        function unlockContent() {
+            const input = document.getElementById('access-code').value.trim().toUpperCase();
+            if (VALID_CODES.includes(input)) {
+                gateScreen.classList.add('hidden');
+                mainApp.classList.remove('hidden');
+                mainApp.classList.add('flex');
+                
+                // Show the mobile action bar and slide it in
+                mobileActionBar.classList.remove('translate-y-full');
+                
+                loadQuestions();
+                startTimer();
+            } else {
+                errorMsg.classList.remove('hidden');
+                setTimeout(() => errorMsg.classList.add('hidden'), 2000);
+            }
+        }
+
+        document.getElementById('access-code').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') unlockContent();
+        });
+
+        function init() {
+            // Bind Desktop buttons
+            submitBtn.addEventListener('click', () => gradeTest(false));
+            resetBtn.addEventListener('click', resetTest);
+            
+            // Bind Mobile Action Bar buttons
+            document.getElementById('mobile-submit-btn').addEventListener('click', () => gradeTest(false));
+            document.getElementById('mobile-reset-btn').addEventListener('click', resetTest);
+        }
+
+        function startTimer() {
+            totalTimeSeconds = quizData.length * 60;
+            updateTimerUI();
+            
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                totalTimeSeconds--;
+                updateTimerUI();
+
+                if(totalTimeSeconds <= 60) {
+                    timerContainer.classList.add('timer-warning');
+                }
+
+                if (totalTimeSeconds <= 0) {
+                    clearInterval(timerInterval);
+                    timerContainer.classList.remove('timer-warning');
+                    timerDisplay.innerText = "00:00";
+                    gradeTest(true); 
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            let minutes = Math.floor(totalTimeSeconds / 60);
+            let seconds = totalTimeSeconds % 60;
+            const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            timerDisplay.innerText = timeString;
+            
+            if (!isSubmitted) {
+                document.title = `(${timeString}) Support and Movement | MDCAT`;
+            }
+        }
+
+        function loadQuestions() {
+            userAnswers = {};
+            isSubmitted = false;
+            document.title = "Support and Movement | MDCAT 2026";
+            
+            // Reset header components
+            document.getElementById('progress-container').classList.remove('hidden');
+            document.getElementById('progress-container').classList.add('flex');
+            scoreDisplay.classList.add('hidden');
+            scoreDisplay.classList.remove('md:flex');
+            
+            // Reset mobile bottom bar components
+            document.getElementById('mobile-progress-state').classList.remove('hidden');
+            document.getElementById('mobile-progress-state').classList.add('flex');
+            document.getElementById('mobile-result-state').classList.add('hidden');
+            document.getElementById('mobile-result-state').classList.remove('flex');
+            
+            sloReportContainer.classList.add('hidden');
+            submitBtn.classList.remove('hidden');
+            resetBtn.classList.add('hidden');
+            timerContainer.classList.remove('hidden', 'timer-warning');
+            questionsContainer.innerHTML = '';
+            
+            updateProgressUI();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            quizData.forEach((q, index) => {
+                const qDiv = document.createElement('div');
+                qDiv.className = 'bg-white p-5 md:p-8 rounded-[1.25rem] md:rounded-[2rem] border border-blue-100 shadow-sm hover:shadow-md transition-shadow duration-300';
+                qDiv.id = `q-container-${q.id}`;
+                
+                let html = `
+                    <div class="flex items-start mb-4 md:mb-6">
+                        <span class="flex-shrink-0 bg-blue-100 text-blue-700 font-black w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center mr-3 md:mr-4 text-xs md:text-sm border border-blue-200">${index + 1}</span>
+                        <div><h3 class="text-slate-800 font-bold text-sm md:text-xl leading-relaxed mt-1 md:mt-0 break-words">${q.text}</h3></div>
+                    </div>
+                    <div class="space-y-2.5 md:space-y-3 pl-0 md:pl-14">
+                `;
+
+                q.options.forEach((opt, optIdx) => {
+                    const optId = `q${q.id}_opt${optIdx}`;
+                    html += `
+                        <div class="relative group">
+                            <input type="radio" name="q${q.id}" id="${optId}" value="${optIdx}" class="peer sr-only" onchange="handleSelect(${q.id}, ${optIdx})">
+                            <label for="${optId}" class="fast-tap flex items-center p-3 md:p-4 border-2 border-slate-100 rounded-xl cursor-pointer hover:bg-blue-50/50 hover:border-blue-200 transition-colors duration-75 bg-white select-none">
+                                <span class="opt-letter w-7 h-7 md:w-8 md:h-8 rounded-full border-2 border-slate-200 mr-3 md:mr-4 flex items-center justify-center text-xs md:text-sm font-black text-slate-400 group-hover:border-blue-300 group-hover:text-blue-400 transition-colors duration-75 flex-shrink-0">
+                                    ${String.fromCharCode(65 + optIdx)}
+                                </span>
+                                <span class="text-slate-600 font-semibold text-sm md:text-[15px] leading-snug break-words">${opt}</span>
+                            </label>
+                        </div>
+                    `;
+                });
+                
+                html += `</div>
+                         <div id="feedback-${q.id}" class="hidden mt-5 md:mt-6 pl-0 md:pl-14 text-xs md:text-sm font-bold p-3 md:p-4 rounded-xl"></div>
+                         <div id="exp-${q.id}" class="hidden mt-2.5 md:mt-3 pl-0 md:pl-14 text-xs md:text-sm text-slate-500 font-medium leading-relaxed">
+                             <strong class="text-blue-600">Explanation:</strong> ${q.exp}
+                         </div>`;
+                
+                qDiv.innerHTML = html;
+                questionsContainer.appendChild(qDiv);
+            });
+        }
+
+        window.handleSelect = function(qId, optIdx) {
+            if (!isSubmitted) {
+                userAnswers[qId] = optIdx;
+                updateProgressUI();
+            }
+        };
+
+        function updateProgressUI() {
+            const attemptedCount = Object.keys(userAnswers).length;
+            
+            // Update Desktop Header
+            document.getElementById('attempted-count').innerText = attemptedCount;
+            const percentage = (attemptedCount / quizData.length) * 100;
+            document.getElementById('live-progress-bar').style.width = percentage + '%';
+            
+            // Update Mobile Bottom Bar
+            document.getElementById('mobile-attempted-count').innerText = attemptedCount;
+        }
+
+        function gradeTest(isAutoSubmit) {
+            clearInterval(timerInterval); 
+            timerContainer.classList.add('hidden'); 
+            timerContainer.classList.remove('timer-warning');
+            
+            document.getElementById('progress-container').classList.add('hidden');
+            document.getElementById('progress-container').classList.remove('flex');
+            
+            document.title = "Results | Support and Movement";
+
+            let score = 0;
+            isSubmitted = true;
+            submitBtn.classList.add('hidden');
+            resetBtn.classList.remove('hidden');
+
+            let sloStats = {};
+            Object.keys(SLO_DEFS).forEach(key => {
+                sloStats[key] = { total: 0, correct: 0 };
+            });
+
+            quizData.forEach(q => {
+                const selected = userAnswers[q.id];
+                const correct = q.answer;
+                const inputs = document.getElementsByName(`q${q.id}`);
+                
+                if (sloStats[q.slo]) {
+                    sloStats[q.slo].total++;
+                }
+
+                inputs.forEach(input => input.disabled = true);
+                
+                const feedbackDiv = document.getElementById(`feedback-${q.id}`);
+                const expDiv = document.getElementById(`exp-${q.id}`);
+                
+                feedbackDiv.classList.remove('hidden');
+                expDiv.classList.remove('hidden');
+
+                if (selected === correct) {
+                    score++;
+                    if (sloStats[q.slo]) sloStats[q.slo].correct++;
+                    
+                    document.querySelector(`label[for="q${q.id}_opt${selected}"]`).classList.add('correct-ans');
+                    feedbackDiv.classList.add('bg-green-50', 'text-green-700', 'border', 'border-green-200');
+                    feedbackDiv.innerHTML = `<i class="fa-solid fa-circle-check mr-2 text-green-500 text-base md:text-lg"></i> Correct`;
+                } else {
+                    if (selected !== undefined) {
+                        document.querySelector(`label[for="q${q.id}_opt${selected}"]`).classList.add('wrong-ans');
+                    }
+                    document.querySelector(`label[for="q${q.id}_opt${correct}"]`).classList.add('correct-ans');
+                    feedbackDiv.classList.add('bg-red-50', 'text-red-700', 'border', 'border-red-200');
+                    
+                    let msg = "Incorrect.";
+                    if (selected === undefined) {
+                        msg = isAutoSubmit ? "Time's up! Unanswered." : "Left Blank.";
+                    }
+                    feedbackDiv.innerHTML = `<i class="fa-solid fa-circle-xmark mr-2 text-red-500 text-base md:text-lg"></i> ${msg} The correct answer is <strong>Option ${String.fromCharCode(65 + correct)}</strong>.`;
+                }
+            });
+
+            // Update Desktop Header Score
+            scoreValue.innerText = score;
+            scoreDisplay.classList.remove('hidden');
+            scoreDisplay.classList.add('md:flex');
+            
+            // Update Mobile Bottom Bar Score
+            document.getElementById('mobile-score-value').innerText = score;
+            document.getElementById('mobile-progress-state').classList.add('hidden');
+            document.getElementById('mobile-progress-state').classList.remove('flex');
+            document.getElementById('mobile-result-state').classList.remove('hidden');
+            document.getElementById('mobile-result-state').classList.add('flex');
+            
+            generateSLOReport(sloStats);
+
+            if (score / quizData.length >= 0.8) {
+                confetti({ particleCount: 200, spread: 100, origin: { y: 0.6 }, colors: ['#2563eb', '#10b981', '#ffffff'] });
+            }
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function generateSLOReport(stats) {
+            const list = document.getElementById('slo-list');
+            list.innerHTML = '';
+
+            Object.keys(stats).forEach(sloKey => {
+                const stat = stats[sloKey];
+                if(stat.total === 0) return;
+
+                const percentage = Math.round((stat.correct / stat.total) * 100);
+                
+                let badgeColor, badgeText, barColor;
+                if (percentage >= 80) {
+                    badgeColor = 'bg-green-100 text-green-700 border-green-200';
+                    badgeText = 'Strong';
+                    barColor = 'bg-green-500';
+                } else if (percentage >= 50) {
+                    badgeColor = 'bg-yellow-100 text-yellow-700 border-yellow-200';
+                    badgeText = 'Review Needed';
+                    barColor = 'bg-yellow-400';
+                } else {
+                    badgeColor = 'bg-red-100 text-red-700 border-red-200';
+                    badgeText = 'Weak Area';
+                    barColor = 'bg-red-500';
+                }
+
+                const html = `
+                    <div class="p-3 md:p-4 rounded-xl border border-slate-100 bg-slate-50">
+                        <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2 mb-2 md:mb-3">
+                            <div>
+                                <span class="text-[10px] md:text-xs font-black text-slate-400 uppercase tracking-widest mr-2">SLO ${sloKey}</span>
+                                <span class="font-bold text-sm md:text-base text-slate-700">${SLO_DEFS[sloKey]}</span>
+                            </div>
+                            <span class="px-2.5 py-1 text-[9px] md:text-[10px] font-black uppercase tracking-widest border rounded-full self-start sm:self-auto ${badgeColor}">
+                                ${badgeText}
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-3 md:gap-4">
+                            <div class="slo-bar-bg flex-grow">
+                                <div class="slo-bar-fill ${barColor}" style="width: ${percentage}%"></div>
+                            </div>
+                            <span class="font-black text-xs md:text-sm text-slate-600 min-w-[2.5rem] md:min-w-[3rem] text-right">${percentage}%</span>
+                        </div>
+                    </div>
+                `;
+                list.innerHTML += html;
+            });
+
+            sloReportContainer.classList.remove('hidden');
+        }
+
+        function resetTest() { 
+            loadQuestions(); 
+            startTimer();
+        }
+
+        document.getElementById('header-logo').addEventListener('click', () => {
+            eggClicks++;
+            if (eggClicks === 7) {
+                confetti({ particleCount: 300, spread: 120, origin: { y: 0.6 }, colors: ['#2563eb', '#ffffff', '#60a5fa'] });
+                const modal = document.getElementById('egg-modal');
+                const content = document.getElementById('egg-content');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => {
+                    modal.classList.remove('opacity-0');
+                    content.classList.remove('scale-0');
+                    content.classList.add('scale-100');
+                }, 10);
+                eggClicks = 0;
+            }
+        });
+
+        function closeEgg() {
+            const modal = document.getElementById('egg-modal');
+            const content = document.getElementById('egg-content');
+            content.classList.remove('scale-100');
+            content.classList.add('scale-0');
+            modal.classList.add('opacity-0');
+            setTimeout(() => {
+                modal.classList.remove('flex');
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        init();
+    </script>
+</body>
+</html>
